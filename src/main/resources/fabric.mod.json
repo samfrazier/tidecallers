@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "tidecallers",
+	"version": "${version}",
+	"name": "Tidecallers",
+	"description": "Real tides for Minecraft. The sea rises and falls twice a day along every coastline, with big spring tides at full and new moon and gentle neap tides at the quarter moons. Craft a Tide Clock to know when the water is coming.",
+	"authors": [
+		"samfrazier"
+	],
+	"license": "MIT",
+	"icon": "assets/tidecallers/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.tidecallers.Tidecallers"
+		],
+		"client": [
+			"com.tidecallers.client.TidecallersClient"
+		]
+	},
+	"mixins": [
+		"tidecallers.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

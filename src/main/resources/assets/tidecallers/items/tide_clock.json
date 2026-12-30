@@ -1,0 +1,141 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "minecraft:context_dimension",
+    "cases": [
+      {
+        "when": "minecraft:overworld",
+        "model": {
+          "type": "minecraft:range_dispatch",
+          "property": "tidecallers:tide_phase",
+          "scale": 16.0,
+          "entries": [
+            {
+              "threshold": 0.0,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_00"
+              }
+            },
+            {
+              "threshold": 0.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_01"
+              }
+            },
+            {
+              "threshold": 1.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_02"
+              }
+            },
+            {
+              "threshold": 2.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_03"
+              }
+            },
+            {
+              "threshold": 3.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_04"
+              }
+            },
+            {
+              "threshold": 4.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_05"
+              }
+            },
+            {
+              "threshold": 5.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_06"
+              }
+            },
+            {
+              "threshold": 6.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_07"
+              }
+            },
+            {
+              "threshold": 7.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_08"
+              }
+            },
+            {
+              "threshold": 8.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_09"
+              }
+            },
+            {
+              "threshold": 9.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_10"
+              }
+            },
+            {
+              "threshold": 10.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_11"
+              }
+            },
+            {
+              "threshold": 11.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_12"
+              }
+            },
+            {
+              "threshold": 12.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_13"
+              }
+            },
+            {
+              "threshold": 13.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_14"
+              }
+            },
+            {
+              "threshold": 14.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_15"
+              }
+            },
+            {
+              "threshold": 15.5,
+              "model": {
+                "type": "minecraft:model",
+                "model": "tidecallers:item/tide_clock_00"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "tidecallers:item/tide_clock_00"
+    }
+  }
+}

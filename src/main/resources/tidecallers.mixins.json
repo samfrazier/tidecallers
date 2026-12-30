@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "com.tidecallers.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"mixins": [
+		"EntityFluidInteractionMixin",
+		"FishingHookMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

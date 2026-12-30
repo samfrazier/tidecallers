@@ -1,0 +1,11 @@
+{
+	"schemaVersion": 1,
+	"id": "tidecallers-gametest",
+	"version": "1.0.0",
+	"name": "Tidecallers in-game test",
+	"environment": "*",
+	"entrypoints": {
+		"fabric-client-gametest": ["com.tidecallers.test.TidePlaytest"]
+	},
+	"depends": { "tidecallers": "*" }
+}
