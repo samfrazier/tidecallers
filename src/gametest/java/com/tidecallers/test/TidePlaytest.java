@@ -94,7 +94,7 @@ public class TidePlaytest implements FabricClientGameTest {
 		return only == null || List.of(only.split(",")).contains(name);
 	}
 
-	/** Scenic shots for the Modrinth page. Only runs with TIDE_PART=gallery. */
+	/** Scenic shots for the CurseForge page. Only runs with TIDE_PART=gallery. */
 	private void gallery() {
 		// Resize the window itself, so the hotbar, text and edge shading are laid out for the full picture.
 		ctx.getInput().resizeWindow(1920, 1080);
@@ -426,6 +426,10 @@ public class TidePlaytest implements FabricClientGameTest {
 			String[] expect = {"Rising", "High tide", "Falling", "Low tide"};
 			check("clock says " + expect[i].toLowerCase(), reading.startsWith(expect[i]) && !reading.contains("in 0:00"), reading);
 		}
+		var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+		com.tidecallers.TideCommand.register(dispatcher);
+		String commands = new java.util.TreeSet<>(dispatcher.getRoot().getChild("tide").getChildren().stream().map(n -> n.getName()).toList()).toString();
+		check("only force and release sit under /tide", commands.equals("[force, release]"), commands);
 		boolean crafts = world.getServer().computeOnServer(s -> {
 			ItemStack a = ItemStack.EMPTY, cu = new ItemStack(Items.COPPER_INGOT), pr = new ItemStack(Items.PRISMARINE_CRYSTALS);
 			CraftingInput in = CraftingInput.of(3, 3, List.of(a, cu, a, cu, pr, cu, a, cu, a));

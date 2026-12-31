@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.1.0+26.4.1 (unreleased)
+## 0.1.1+26.4.1
+
+- `/tide` gives a shorter, clearer reading.
+- Removed `/tide scan`, which was only a development aid.
+
+## 0.1.0+26.4.1
 
 First release, for Minecraft 26.4.1 on Fabric.
 

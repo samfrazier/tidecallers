@@ -7,6 +7,11 @@
 	"authors": [
 		"samfrazier"
 	],
+	"contact": {
+		"homepage": "https://github.com/samfrazier/tidecallers",
+		"sources": "https://github.com/samfrazier/tidecallers",
+		"issues": "https://github.com/samfrazier/tidecallers/issues"
+	},
 	"license": "MIT",
 	"icon": "assets/tidecallers/icon.png",
 	"environment": "*",

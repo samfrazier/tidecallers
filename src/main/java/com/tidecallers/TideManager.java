@@ -54,7 +54,7 @@ public final class TideManager {
 	/** Keys currently in {@link #queue}, so a chunk that reloads isn't queued twice. */
 	private final LongOpenHashSet queued = new LongOpenHashSet();
 
-	/** Debug override from /tide force; null means follow the natural tide. */
+	/** Set by /tide force; null means follow the natural tide. */
 	private Double forcedOffset;
 
 	private TideManager() {}
@@ -81,10 +81,7 @@ public final class TideManager {
 		this.forcedOffset = offset;
 	}
 
-	public int trackedChunks() {
-		return masks.size();
-	}
-
+	/** Loaded coastal chunks the current tide hasn't finished with yet. */
 	public int unsettledChunks(ServerLevel level) {
 		int fill = currentFill(level);
 		int count = 0;

@@ -1,5 +1,5 @@
-"""Generates the mod icon (src/main/resources/assets/tidecallers/icon.png) and a 512px
-copy for Modrinth (modrinth/icon.png).
+"""Generates the mod icon (src/main/resources/assets/tidecallers/icon.png) and a 400px
+copy for CurseForge (curseforge/icon.png).
 
 Run from the project root:  python3 tools/gen_icon.py
 The art is drawn at 32x32 and scaled up with hard pixel edges.
@@ -74,12 +74,15 @@ def draw():
         img[y][9] = TICK
     return img
 
-def save(path, img, scale):
-    size = N * scale
+def save(path, img, scale, margin=0):
+    """margin is a transparent border in final pixels, to reach sizes that aren't a multiple of 32."""
+    size = N * scale + 2 * margin
+    def pixel(x, y):
+        px, py = (x - margin) // scale, (y - margin) // scale
+        return img[py][px] if 0 <= px < N and 0 <= py < N else CLEAR
     rows = []
     for y in range(size):
-        src = img[y // scale]
-        rows.append(b"\x00" + b"".join(bytes(src[x // scale]) for x in range(size)))
+        rows.append(b"\x00" + b"".join(bytes(pixel(x, y)) for x in range(size)))
     def chunk(tag, data):
         c = struct.pack(">I", len(data)) + tag + data
         return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
@@ -90,5 +93,5 @@ def save(path, img, scale):
 
 art = draw()
 save("src/main/resources/assets/tidecallers/icon.png", art, 4)   # 128x128, shown in Mod Menu
-save("modrinth/icon.png", art, 16)                               # 512x512, for the Modrinth page
+save("curseforge/icon.png", art, 12, margin=8)                   # 400x400, the size CurseForge requires
 print("icons written")
