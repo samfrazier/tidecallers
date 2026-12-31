@@ -5,6 +5,7 @@
 First release, for Minecraft 26.4.1 on Fabric.
 
 - Tides: the sea rises and falls up to 2 blocks, twice per Minecraft day, across oceans, rivers and other large connected water at sea level.
+- Seagrass and kelp in the shallows go out with the tide and come back with it.
 - Enclosed water such as pools, moats and farms is left alone.
 - Spring and neap tides follow the moon phase.
 - Tidal water: water that behaves like normal water but never flows, used by the rising tide.

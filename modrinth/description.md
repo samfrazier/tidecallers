@@ -8,7 +8,7 @@
 - The water level of the sea, and the rivers that meet it, rises and falls **two blocks** above and below normal sea level.
 - **Two high tides and two low tides** every Minecraft day.
 - **The moon sets the size.** Full and new moons bring big *spring tides*; quarter moons bring gentle *neap tides*.
-- The incoming tide **creeps up the beach one block at a time**. At low tide the shallows drain and the sea floor near the shore is exposed.
+- The incoming tide **creeps up the beach one block at a time**. At low tide the shallows drain and the sea floor near the shore is exposed. Seagrass and kelp there go out with the water and return with it.
 
 ### Tidal water
 The water the tide brings in looks and behaves like normal water. You can swim in it, fish in it, float a boat on it, and fill a bucket from it. It just never flows, so it can't spill across your base or pour into caves, and it all leaves cleanly when the tide goes out.

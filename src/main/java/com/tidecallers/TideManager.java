@@ -14,8 +14,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
+
+import java.util.Arrays;
 
 /**
  * Moves the sea up and down in loaded coastal chunks.
@@ -190,12 +194,19 @@ public final class TideManager {
 		}
 
 		// 2. Tide coming back in below sea level: refill the ocean water we drained.
-		for (IntIterator it = d.drained.iterator(); it.hasNext(); ) {
-			int c = it.nextInt();
-			if (TideChunkData.y(c) >= fill) continue;
+		//    Bottom layer first, so plants find the rest of themselves below. The height is the top bits
+		//    of a packed cell, so sorting the cells sorts them by height.
+		int[] drained = d.drained.toIntArray();
+		Arrays.sort(drained);
+		for (int c : drained) {
+			if (TideChunkData.y(c) >= fill) break;
 			p.set(minX + TideChunkData.x(c), TideChunkData.y(c), minZ + TideChunkData.z(c));
-			if (chunk.getBlockState(p).isAir()) level.setBlock(p, WATER, FLAGS);
-			it.remove();
+			BlockState plant = d.plants.remove(c);
+			if (chunk.getBlockState(p).isAir()) {
+				level.setBlock(p, WATER, FLAGS);
+				if (plant != null) regrow(level, p, plant);
+			}
+			d.drained.remove(c);
 			changed = true;
 		}
 
@@ -205,14 +216,21 @@ public final class TideManager {
 				if (!seaColumns[i]) continue;
 				int lx = i & 15, lz = i >> 4;
 				p.set(minX + lx, y, minZ + lz);
-				if (chunk.getBlockState(p) != WATER) continue;
-				// Only drain a surface: skip water with more water (or kelp, seagrass...) above it.
+				BlockState current = chunk.getBlockState(p);
+				boolean plant = growsInSea(current);
+				if (current != WATER && !plant) continue;
+				// Only drain a surface: skip water with more water (or a waterlogged block) above it.
 				p.setY(y + 1);
 				boolean coveredByWater = chunk.getBlockState(p).getFluidState().is(FluidTags.WATER);
 				p.setY(y);
 				if (coveredByWater) continue;
 				level.setBlock(p, AIR, FLAGS);
-				d.drained.add(TideChunkData.pack(lx, y, lz));
+				int c = TideChunkData.pack(lx, y, lz);
+				d.drained.add(c);
+				if (plant) {
+					d.plants.put(c, current);
+					trimBelow(level, p, current);
+				}
 				changed = true;
 			}
 		}
@@ -260,6 +278,39 @@ public final class TideManager {
 		d.applied = fill;
 		d.settled = !changed;
 		if (changed) chunk.markUnsaved();
+	}
+
+	/** Blocks that fill their cell with water and only live in it, so they come and go with the sea. */
+	private static boolean growsInSea(BlockState state) {
+		return state.is(Blocks.SEAGRASS) || state.is(Blocks.TALL_SEAGRASS)
+			|| state.is(Blocks.KELP) || state.is(Blocks.KELP_PLANT) || state.is(Blocks.BUBBLE_COLUMN);
+	}
+
+	/** The top of a plant just went with the tide: makes the part still under water a whole, shorter plant. */
+	private static void trimBelow(ServerLevel level, BlockPos top, BlockState removed) {
+		BlockPos pos = top.below();
+		BlockState below = level.getBlockState(pos);
+		if (removed.is(Blocks.TALL_SEAGRASS) && below.is(Blocks.TALL_SEAGRASS)) {
+			level.setBlock(pos, Blocks.SEAGRASS.defaultBlockState(), FLAGS);
+		} else if (removed.is(Blocks.KELP) && below.is(Blocks.KELP_PLANT)) {
+			// Keeps the age, which decides how much taller the kelp may still grow.
+			level.setBlock(pos, removed, FLAGS);
+		}
+	}
+
+	/** Puts a plant back into its refilled cell, unless what it grew on is gone (say, a player cut it). */
+	private static void regrow(ServerLevel level, BlockPos pos, BlockState plant) {
+		BlockPos below = pos.below();
+		BlockState root = level.getBlockState(below);
+		if (plant.is(Blocks.TALL_SEAGRASS) && plant.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) {
+			if (!root.is(Blocks.SEAGRASS)) return;
+			level.setBlock(below, plant.setValue(DoublePlantBlock.HALF, DoubleBlockHalf.LOWER), FLAGS);
+		} else if (plant.is(Blocks.KELP) && root.is(Blocks.KELP)) {
+			level.setBlock(below, Blocks.KELP_PLANT.defaultBlockState(), FLAGS);
+		} else if (!plant.canSurvive(level, pos)) {
+			return;
+		}
+		level.setBlock(pos, plant, FLAGS);
 	}
 
 	private void wakeNeighbours(ServerLevel level, int cx, int cz) {

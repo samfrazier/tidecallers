@@ -28,6 +28,8 @@ public class TidePlaytest implements FabricClientGameTest {
 	private ClientGameTestContext ctx;
 	private TestSingleplayerContext world;
 	private final List<String> failures = new ArrayList<>();
+	/** The coast at rest, set when the world was closed with the tide out. */
+	private List<BlockState> quitAtLowTide;
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
@@ -40,6 +42,20 @@ public class TidePlaytest implements FabricClientGameTest {
 		}).create()) {
 			world = w;
 			play();
+		}
+		if (quitAtLowTide != null) {
+			// Reopened, the world follows the natural tide, which is at rest at this time of day.
+			try (TestSingleplayerContext w = world.getWorldSave().open()) {
+				world = w;
+				ctx.waitTicks(100);
+				chunks();
+				tide(0);
+				List<BlockState> now = band();
+				int diff = 0;
+				String first = "";
+				for (int i = 0; i < now.size(); i++) if (now.get(i) != quitAtLowTide.get(i) && diff++ == 0) first = quitAtLowTide.get(i) + " -> " + now.get(i);
+				check("coast and plants return after quitting at low tide", diff == 0, diff + " different " + first);
+			}
 		}
 		System.out.println("RESULT SUMMARY " + failures.size() + " failed " + failures);
 		if (!failures.isEmpty()) throw new AssertionError("Failed: " + failures);
@@ -57,6 +73,10 @@ public class TidePlaytest implements FabricClientGameTest {
 		chunks();
 		tide(0);
 
+		if ("gallery".equals(System.getenv("TIDE_PART"))) {
+			gallery();
+			return;
+		}
 		if (part("coast")) coast();
 		if (part("builds") || part("swim") || part("clock")) {
 			BlockPos c = findPad();
@@ -65,12 +85,62 @@ public class TidePlaytest implements FabricClientGameTest {
 			if (part("swim")) swimAndRide(c);
 			if (part("clock")) clock(c);
 		}
+		if (part("plants")) plantsFollowTide(); // last, as it ends by closing the world at low tide
 	}
 
-	/** TIDE_PART=coast,builds,swim,clock runs only those parts; unset runs everything. */
+	/** TIDE_PART=coast,plants,builds,swim,clock runs only those parts; unset runs everything. */
 	private static boolean part(String name) {
 		String only = System.getenv("TIDE_PART");
 		return only == null || List.of(only.split(",")).contains(name);
+	}
+
+	/** Scenic shots for the Modrinth page. Only runs with TIDE_PART=gallery. */
+	private void gallery() {
+		// Resize the window itself, so the hotbar, text and edge shading are laid out for the full picture.
+		ctx.getInput().resizeWindow(1920, 1080);
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(12);
+			mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
+		});
+		int[][] cams = {{197, 72, 165, 180, 22}, {225, 74, 165, 145, 24}, {197, 74, 109, 0, 28}};
+		String[] names = {"sandbar", "beach", "inlet"};
+		for (int t : new int[] {2, -2}) {
+			cmd("time set " + (t > 0 ? 3000 : 9000));
+			for (int i = 0; i < cams.length; i++) {
+				cmd(String.format("tp @a %d %d %d %d %d", cams[i][0], cams[i][1], cams[i][2], cams[i][3], cams[i][4]));
+				if (i == 0) ctx.waitTicks(100);
+				tide(t);
+				chunks();
+				shot(names[i] + (t > 0 ? "-high-tide" : "-low-tide"));
+			}
+		}
+		info("water left at low tide, by block: " + world.getServer().computeOnServer(s -> {
+			java.util.Map<String, Integer> n = new java.util.TreeMap<>();
+			for (BlockPos p : BlockPos.betweenClosed(150, 61, 100, 240, 62, 175)) {
+				BlockState b = s.overworld().getBlockState(p);
+				if (b.getFluidState().is(FluidTags.WATER)) n.merge(b.getBlock().toString(), 1, Integer::sum);
+			}
+			return n.toString();
+		}));
+
+		// The rest use the natural tide for the time of day.
+		cmd("tide release");
+		cmd("time set 12600");
+		cmd("tp @a 226 71 150 95 12");
+		ctx.waitTicks(200);
+		chunks();
+		shot("sunset");
+
+		// The Tide Clock in hand.
+		cmd("time set 1500");
+		cmd("setblock 197 66 128 barrier");
+		cmd("gamemode creative @a");
+		cmd("item replace entity @a weapon.mainhand with tidecallers:tide_clock");
+		cmd("tp @a 197.5 67 128.5 0 10");
+		ctx.waitTicks(300); // let the tide settle and any pop-ups fade
+		ctx.getInput().pressKey(o -> o.keyUse);
+		ctx.waitTicks(10);
+		shot("tide-clock");
 	}
 
 	/** How the coast looks at each level. */
@@ -88,6 +158,115 @@ public class TidePlaytest implements FabricClientGameTest {
 		tide(0);
 		check("beach returns to its starting water", java.util.Arrays.equals(rest, count()), java.util.Arrays.toString(count()));
 
+	}
+
+	/** Sea plants go with the falling tide and come back exactly as they were. */
+	private void plantsFollowTide() {
+		cmd("gamerule random_tick_speed 0"); // so nothing grows between the before and after pictures
+		cmd("tp @a 197 80 138 0 40");
+		ctx.waitTicks(100);
+		chunks();
+		tide(0);
+		BlockPos c = world.getServer().computeOnServer(s -> {
+			for (BlockPos p : BlockPos.betweenClosed(170, 62, 125, 225, 62, 165)) {
+				boolean open = true;
+				for (BlockPos q : BlockPos.betweenClosed(p.offset(-4, -3, -2), p.offset(4, 0, 2))) open &= s.overworld().getBlockState(q).is(Blocks.WATER);
+				if (open) return p.immutable();
+			}
+			throw new AssertionError("no open water for the plant bed");
+		});
+		int x = c.getX(), z = c.getZ();
+		info("plant bed " + c.toShortString());
+		cmd(String.format("fill %d 58 %d %d 58 %d sandstone", x - 4, z - 2, x + 4, z + 2));
+		cmd(String.format("fill %d 59 %d %d 60 %d sandstone", x - 4, z, x - 2, z));
+		cmd(String.format("setblock %d 61 %d sandstone", x - 4, z));
+		cmd(String.format("setblock %d 62 %d seagrass", x - 4, z)); // short, in the top layer
+		cmd(String.format("setblock %d 61 %d tall_seagrass[half=lower] strict", x - 2, z));
+		cmd(String.format("setblock %d 62 %d tall_seagrass[half=upper] strict", x - 2, z));
+		for (int k : new int[] {0, 2}) { // two kelps, one of which gets cut at low tide
+			cmd(String.format("fill %d 59 %d %d 61 %d kelp_plant strict", x + k, z, x + k, z));
+			cmd(String.format("setblock %d 62 %d kelp[age=7] strict", x + k, z));
+		}
+		cmd(String.format("setblock %d 58 %d soul_sand", x + 4, z));
+		cmd(String.format("fill %d 59 %d %d 62 %d bubble_column[drag=false] strict", x + 4, z, x + 4, z));
+		ctx.waitTicks(40);
+		view("plants-rest", x, 68, z - 7, 0, 45);
+		List<BlockState> before = band();
+		check("test plants stand before the tide", plantsAt(c, 62) == 5, plantsAt(c, 62) + " in the top layer");
+
+		tide(-1);
+		check("tide -1 takes the top layer of plants", plantsAt(c, 62) == 0 && !water(x, 62, z), "" + plantsAt(c, 62));
+		check("cut plants become whole shorter ones", block(x - 2, 61, z).is(Blocks.SEAGRASS)
+			&& block(x, 61, z).is(Blocks.KELP) && block(x, 60, z).is(Blocks.KELP_PLANT), block(x - 2, 61, z) + " " + block(x, 61, z));
+		cmd("gamerule random_tick_speed 300"); // provoke anything that would break or regrow
+		ctx.waitTicks(40);
+		cmd("gamerule random_tick_speed 0");
+		check("short kelp stays under water", block(x, 62, z).isAir() && block(x, 61, z).is(Blocks.KELP), "" + block(x, 62, z));
+		tide(0);
+		check("plants return after tide -1", plantsAt(c, 62) == 5, "" + plantsAt(c, 62));
+
+		// Start again from the original picture, as the fast ticks may have grown land plants.
+		before = band();
+		tide(-2);
+		view("plants-low", x, 68, z - 7, 0, 45);
+		check("tide -2 leaves no plants in the drained layers", plantsAt(c, 62) + plantsAt(c, 61) == 0, plantsAt(c, 62) + "+" + plantsAt(c, 61));
+		info("wet blocks left at low tide: " + leftovers());
+		boolean saved = world.getServer().computeOnServer(s -> {
+			var d = s.overworld().getChunkAt(c).getAttached(com.tidecallers.Tidecallers.TIDE_DATA);
+			var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+			var copy = com.tidecallers.TideChunkData.CODEC.parse(ops, com.tidecallers.TideChunkData.CODEC.encodeStart(ops, d).getOrThrow()).getOrThrow();
+			return !d.plants.isEmpty() && copy.plants.equals(d.plants) && copy.drained.equals(d.drained);
+		});
+		check("remembered plants survive saving", saved, "");
+		tide(-1);
+		tide(0);
+		List<BlockState> after = band();
+		int diff = 0;
+		String first = "";
+		for (int i = 0; i < before.size(); i++) if (before.get(i) != after.get(i) && diff++ == 0) first = before.get(i) + " -> " + after.get(i);
+		check("whole coast is block for block as before", diff == 0, diff + " different " + first);
+		view("plants-after", x, 68, z - 7, 0, 45);
+
+		tide(-2);
+		cmd(String.format("fill %d 59 %d %d 60 %d water strict", x + 2, z, x + 2, z));
+		tide(0);
+		check("kelp cut at low tide does not come back", block(x + 2, 61, z).is(Blocks.WATER) && block(x + 2, 62, z).is(Blocks.WATER), block(x + 2, 61, z) + " " + block(x + 2, 62, z));
+
+		cmd("time set 6000");
+		quitAtLowTide = band();
+		tide(-2);
+		check("plants are away when the world closes", plantsAt(c, 62) + plantsAt(c, 61) == 0, "");
+	}
+
+	/** Sea plants and bubble columns in one layer of the plant bed. */
+	private int plantsAt(BlockPos c, int y) {
+		int n = 0;
+		for (int dx = -4; dx <= 4; dx++) {
+			BlockState b = block(c.getX() + dx, y, c.getZ());
+			if (b.is(Blocks.SEAGRASS) || b.is(Blocks.TALL_SEAGRASS) || b.is(Blocks.KELP) || b.is(Blocks.KELP_PLANT) || b.is(Blocks.BUBBLE_COLUMN)) n++;
+		}
+		return n;
+	}
+
+	private List<BlockState> band() {
+		return world.getServer().computeOnServer(s -> {
+			List<BlockState> out = new ArrayList<>();
+			for (BlockPos p : BlockPos.betweenClosed(150, 58, 100, 240, 66, 175)) out.add(s.overworld().getBlockState(p));
+			return out;
+		});
+	}
+
+	/** Every wet block still in the two drained layers, with what is above it. */
+	private String leftovers() {
+		return world.getServer().computeOnServer(s -> {
+			StringBuilder out = new StringBuilder();
+			for (BlockPos p : BlockPos.betweenClosed(150, 61, 100, 240, 62, 175)) {
+				BlockState b = s.overworld().getBlockState(p);
+				if (b.getFluidState().is(FluidTags.WATER)) out.append("\n    ").append(p.toShortString()).append(' ').append(b)
+					.append(" above ").append(s.overworld().getBlockState(p.above()));
+			}
+			return out.toString();
+		});
 	}
 
 	/** A flat test beach, 25x11, on real beach/ocean biome. */

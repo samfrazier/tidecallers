@@ -29,7 +29,9 @@ To try it in a development world:
 ./gradlew runClientGameTest
 ```
 
-Plays the mod in a real client (about 3 minutes): tides, builds, swimming, fishing, boats and the Tide Clock. Screenshots go to `build/run/clientGameTest/screenshots`. Set `TIDE_PART` to any of `coast,builds,swim,clock` to run only those parts.
+Plays the mod in a real client (about 4 minutes): tides, sea plants, builds, swimming, fishing, boats and the Tide Clock. Screenshots go to `build/run/clientGameTest/screenshots`. Set `TIDE_PART` to any of `coast,plants,builds,swim,clock` to run only those parts.
+
+`TIDE_PART=gallery` takes the 1920x1080 pictures for the Modrinth page instead; copy the ones you like into `modrinth/gallery`.
 
 ## How it works
 
@@ -38,7 +40,7 @@ Plays the mod in a real client (about 3 minutes): tides, builds, swimming, fishi
 | [TideModel.java](src/main/java/com/tidecallers/TideModel.java) | Tide math. The level is a pure function of world time and moon phase, so nothing drifts or needs saving. |
 | [TideManager.java](src/main/java/com/tidecallers/TideManager.java) | Moves the water in loaded coastal chunks, a few chunks per tick, only within two blocks of sea level. |
 | [SeaFinder.java](src/main/java/com/tidecallers/SeaFinder.java) | Decides which water is part of the sea (512+ connected columns), so pools, moats and farms are left alone. |
-| [TideChunkData.java](src/main/java/com/tidecallers/TideChunkData.java) | Saved with each chunk: exactly which blocks the tide added or drained, so it only ever undoes its own work. |
+| [TideChunkData.java](src/main/java/com/tidecallers/TideChunkData.java) | Saved with each chunk: exactly which blocks the tide added or drained, and the sea plants that stood there, so it only ever undoes its own work. |
 | [TidalWaterFluid.java](src/main/java/com/tidecallers/TidalWaterFluid.java) | Water that never flows, placed by the rising tide. In the `minecraft:water` tag so it behaves like water everywhere else. |
 | [mixin/](src/main/java/com/tidecallers/mixin) | Two small hooks that make the game treat tidal water as water for swimming, mobs, items and fishing splashes. |
 | [TideClockItem.java](src/main/java/com/tidecallers/TideClockItem.java) | The Tide Clock and its right-click reading. |
